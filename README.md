@@ -1,8 +1,8 @@
-# dwigradunwarp
-Extension of the gradunwarp package to allow spatial unwarping and estimation of voxelwise B-matrix for a given DWI dataset
+# dwigradunwarp  
 ------
+Extension of the gradunwarp package to allow spatial unwarping and estimation of voxelwise B-matrix for a given DWI dataset.  
 
 This tool is aimed for standalone application on DWI data. For complete pipeline implementations, please checkout DESIGNER-v2 or TORTOISE which implement all preprocessing under one roof.
 
 > [!WARNING]  
-> Code will be made available by end of December 2026
+> Code will be made available before end of 2026
