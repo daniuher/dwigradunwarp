@@ -20,6 +20,7 @@ This toolbox is based on the `gradunwarp` package - [Human Connectome Project ve
 - compatible with *.nii, *.nii.gz, *.mgh, *.mgz, *.mif
 ### Minor
 - removed all dependencies on Python 2.* and only Python 3.* is now compatible. 
+- update pyproject.toml according to PEP 621
  
 
 ## Exposed commands
