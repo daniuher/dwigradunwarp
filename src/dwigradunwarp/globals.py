@@ -5,9 +5,12 @@
 #
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
 import logging
+from importlib.metadata import PackageNotFoundError, version
 
-# TODO: make this dynamic instead of hard-coded versioning
-VERSION = '0.1.0'
+try:
+    VERSION = version("dwigradunwarp")
+except PackageNotFoundError:
+    VERSION = "0.0.0+unknown"
 
 usage = '''
 gradient_unwarp infile outfile manufacturer -g <coefficient file> [optional arguments]
@@ -31,7 +34,7 @@ ge_resolution = 0.0075
 
 
 def get_logger():
-    log = logging.getLogger('gradunwarp')
+    log = logging.getLogger('dwigradunwarp')
     log.setLevel(logging.INFO)
     ch = logging.StreamHandler()
     ch.setLevel(logging.INFO)

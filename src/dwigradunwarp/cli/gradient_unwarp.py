@@ -5,11 +5,12 @@
 #   copyright and license terms.
 #
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
+
 import argparse as arg
 import os
 import logging
-from gradunwarp.core import (globals, coeffs, utils)
-from gradunwarp.core.unwarp_resample import Unwarper
+from dwigradunwarp import (globals, coeffs, utils)
+from dwigradunwarp.unwarp_resample import Unwarper
 
 log = globals.get_logger()
 
@@ -119,11 +120,12 @@ class GradientUnwarpRunner(object):
         self.unwarper.write(self.args.outfile)
 
 
-if __name__ == '__main__':
+def main():
     args = argument_parse_gradunwarp()
-
     grad_unwarp = GradientUnwarpRunner(args)
-
     grad_unwarp.run()
-
     grad_unwarp.write()
+
+
+if __name__ == "__main__": 
+    main()

@@ -19,7 +19,7 @@ import scipy.special
 
 #np.seterr(all='raise')
 
-log = logging.getLogger('gradunwarp')
+log = logging.getLogger('dwigradunwarp')
 
 
 class Unwarper(object):

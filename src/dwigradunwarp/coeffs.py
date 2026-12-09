@@ -4,6 +4,7 @@
 #   copyright and license terms.
 #
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
+
 from __future__ import absolute_import
 from collections import namedtuple
 import numpy as np
@@ -12,7 +13,7 @@ import re
 from .globals import siemens_cas, ge_cas
 
 
-log = logging.getLogger('gradunwarp')
+log = logging.getLogger('dwigradunwarp')
 
 
 Coeffs = namedtuple('Coeffs', 'alpha_x, alpha_y, alpha_z, \
