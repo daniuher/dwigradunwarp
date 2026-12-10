@@ -19,12 +19,10 @@ def argument_parse_gradunwarp():
     '''Arguments parser from the command line
     '''
     # initiate
-    try:
-        p = arg.ArgumentParser(usage=globals.usage)
-        p.add_argument('--version', '-v', action='version', version=globals.VERSION)
-    except TypeError:
-        #maintain compatibility with pre py2.7 argparse (deprecated in py2.7 but fails in py3)
-        p = arg.ArgumentParser(version=globals.VERSION, usage=globals.usage)
+    p = arg.ArgumentParser(usage=globals.usage)
+
+    # version print
+    p.add_argument('--version', '-v', action='version', version=globals.VERSION)
 
     # required arguments
     p.add_argument('infile', action='store',
@@ -119,13 +117,11 @@ class GradientUnwarpRunner(object):
     def write(self):
         self.unwarper.write(self.args.outfile)
 
-
 def main():
     args = argument_parse_gradunwarp()
     grad_unwarp = GradientUnwarpRunner(args)
     grad_unwarp.run()
     grad_unwarp.write()
-
 
 if __name__ == "__main__": 
     main()
