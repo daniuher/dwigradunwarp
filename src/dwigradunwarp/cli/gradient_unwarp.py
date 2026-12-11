@@ -7,13 +7,18 @@
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
 
 import argparse as arg
-import os
 import logging
-from dwigradunwarp import (globals, coeffs, utils)
+import os
+
+from dwigradunwarp import coeffs, globals, utils
 from dwigradunwarp.unwarp_resample import Unwarper
 
 log = globals.get_logger()
 
+def existing_file(value: str) -> str:
+    if not os.path.exists(value):
+        raise arg.ArgumentTypeError(f"{value} not found")
+    return value
 
 def argument_parse_gradunwarp():
     '''Arguments parser from the command line
@@ -25,11 +30,11 @@ def argument_parse_gradunwarp():
     p.add_argument('--version', '-v', action='version', version=globals.VERSION)
 
     # required arguments
-    p.add_argument('infile', action='store',
+    p.add_argument('infile', action='store', type=existing_file,
                   help='The input warped file (nifti or mgh)')
-    p.add_argument('outfile', action='store',
+    p.add_argument('outfile', action='store', type=existing_file,
                   help='The output unwarped file (extension should be .nii/.nii.gz/.mgh/.mgz)')
-    p.add_argument('vendor', action='store', choices=['siemens', 'ge'], 
+    p.add_argument('vendor', action='store', type=existing_file, choices=['siemens', 'ge'], 
                   help='vendor (either "ge" or "siemens" for now)')
 
     coef_grp = p.add_mutually_exclusive_group(required=True)
@@ -57,19 +62,19 @@ def argument_parse_gradunwarp():
     args = p.parse_args()
 
     # do some validation
-    if not os.path.exists(args.infile):
-        raise IOError(args.infile + ' not found')
-    if args.gradfile:
-        if not os.path.exists(args.gradfile):
-            raise IOError(args.gradfile + ' not found')
-    if args.coeffile:
-        if not os.path.exists(args.coeffile):
-            raise IOError(args.coeffile + ' not found')
+    # if not os.path.exists(args.infile):
+    #     raise IOError(args.infile + ' not found')
+    # if args.gradfile:
+    #     if not os.path.exists(args.gradfile):
+    #         raise IOError(args.gradfile + ' not found')
+    # if args.coeffile:
+    #     if not os.path.exists(args.coeffile):
+    #         raise OSError(args.coeffile + ' not found')
 
     return args
 
 
-class GradientUnwarpRunner(object):
+class GradientUnwarpRunner:
     ''' Takes the option datastructure after parsing the commandline.
     run() method performs the actual unwarping
     write() method performs the writing of the unwarped volume
