@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dwigradunwarp"
+version = "0.1.0"
+description = "Gradient nonlinearity correction for diffusion-weighted MRI data"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["Copying.md"]
+authors = [
+    { name = "Human Connectome Project"},
+    { name = "Daniel Uher", email = "daniel.uher@ovgu.de"},
+]
+classifiers = [
+    "Development Status :: 6 - Mature",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "nibabel>=3.2.1",
+    "numpy",
+    "scipy",
+    "tqdm",
+]
+
+[project.scripts]
+gradient_unwarp = "dwigradunwarp.cli.gradient_unwarp:main"
+dwigradunwarp = "dwigradunwarp.cli.dwigradunwarp:main"
+voxelwise_bmatrix = "dwigradunwarp.cli.voxelwise_bmatrix:main"
+evaluate_spharms = "dwigradunwarp.cli.evaluate_spharms:main"
+
+[project.urls]
+Homepage = "https://github.com/daniuher/dwigradunwarp"
+Repository = "https://github.com/daniuher/dwigradunwarp"
+Issues = "https://github.com/daniuher/dwigradunwarp/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["dwigradunwarp*"]
+
+[tool.bumpver]
+current_version = "0.1.0"
+version_pattern = "MAJOR.MINOR.PATCH[.TAG]"
+commit_message = "bump version {old_version} -> {new_version}"
+tag_message = "{new_version}"
+tag_scope = "default"
+pre_commit_hook = ""
+post_commit_hook = ""
+commit = true
+tag = true
+push = false
+
+[tool.bumpver.file_patterns]
+"pyproject.toml" = [
+    '^version = "{version}"',
+    '^current_version = "{version}"',
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"*/__init__.py" = ["F401"]
+
