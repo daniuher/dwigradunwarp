@@ -6,40 +6,44 @@ from dwigradunwarp.utils import existing_file
 
 log = globals.get_logger()
 
-def argument_parse_gradunwarp(argv=None):
-    '''Arguments parser from the command line
-    '''
+def build_parser() -> arg.ArgumentParser:
+    """Build the command-line argument parser for ``dwigradunwarp``."""
 
     usage = '''
     dwigradunwarp --infile </path/to/input_file.ext> --outprefix </path/to/output_prefix> --vendor <siemens,ge> --gradfile/--coeffile/--preeval </path/to/file> [optional arguments]
     '''
 
     # Initiate argument parser
-    p = arg.ArgumentParser(usage=usage)
+    p = arg.ArgumentParser(
+        prog="dwigradunwarp",
+        description=(
+            "Correct gradient nonlinearity effects in 4D diffusion-weighted MRI (DWI) "
+            "data via spatial unwarping and voxelwise B-matrix estimation."
+        ),
+        usage=usage,
+    )
+
+    # create argument groups
     p_required = p.add_argument_group("Required")
+    p_coef = p.add_argument_group("Coefficients", description="Mutually exclusive flags (one is required)")
+    p_vbmat = p.add_argument_group("Voxelwise B-matrix")
+    p_optional = p.add_argument_group("Optional")
+    p_io = p.add_argument_group("Input/Output specifications")
 
     # Required flags
-    p_required.add_argument(
-        '-i', '--infile', required=True, type=existing_file,
-        help='The input warped 4D DWI data (ext: .nii/.nii.gz/.mgh/.mgz/.mif)',
-    )
-    p_required.add_argument(
-        '-o', '--outprefix', required=True,
-        help='The output prefix for the unwarped file and associated outputs (default extension: .nii). File format specified independently.',
-    )
+    p_required.add_argument('-i', '--infile', required=True, type=existing_file,
+                            help='The input warped 4D DWI data (ext: .nii/.nii.gz/.mgh/.mgz/.mif)')
+    p_required.add_argument('-o', '--outprefix', required=True,
+                            help='The output prefix for the unwarped file and associated outputs (default extension: .nii). File format specified independently.')
 
     # add mutually exclusive items for the coeff files
-    p_coef = p.add_argument_group(
-        "Coefficients",
-        description="Mutually exclusive flags (one is required)",
-    )
+    
     coef_grp = p_coef.add_mutually_exclusive_group(required=True)
     coef_grp.add_argument('-p', '--preeval', type=existing_file, help='The .npz pre-evaluated coefficients')
     coef_grp.add_argument('-g', '--gradfile', type=existing_file, help='The .grad coefficient file')
     coef_grp.add_argument('-c', '--coeffile', type=existing_file, help='The .coef coefficient file')
 
     # voxelwise b-matrix
-    p_vbmat = p.add_argument_group("Voxelwise B-matrix")
     p_vbmat.add_argument('-vbmat', '--voxelwise_bmatrix', action=arg.BooleanOptionalAction, default=True,
                    help='whether to output the voxelwise bmatrix as well. Default: True')
     p_vbmat.add_argument('-bf', '--bmat_format', action='store', choices=['bmat', 'bvec_bval', 'both'], default='bvec_bval',
@@ -53,15 +57,12 @@ def argument_parse_gradunwarp(argv=None):
     p_vbmat.add_argument('--boundary-mode', action='store', choices=['gradient', 'fsl'], default='gradient',
                    help='Finite-difference boundary handling for gradient deviation estimation: "gradient" (np.gradient one-sided edges, default) or "fsl" (matches FSL calc_grad_perc_dev lr*grad boundary zero-padding).')
 
-    # optional arguments
-    p_optional = p.add_argument_group("Optional")
-
+    # optional additional arguments
     p_optional.add_argument('--version', '-V', action='version', version=globals.VERSION)
     p_optional.add_argument('-f', '--outformat', action='store', choices=globals.AVAILABLE_OUTPUT_FORMATS, default='nii',
                   help='Which file format should be used for the output files (voxelwise b-matrix output specified independently).')
     p_optional.add_argument('-v', '--vendor', action='store', choices=['siemens', 'ge'], default='siemens',
                   help='vendor (either "ge" or "siemens" for now)')
-
     p_optional.add_argument('-w', '--warp', action='store_true', default=False,
                   help='warp a volume (as opposed to unwarping)')
     p_optional.add_argument('-nj', '--nojac', action='store_true',
@@ -81,7 +82,7 @@ def argument_parse_gradunwarp(argv=None):
                        The legacy mode will take the input volume (or the first volume if 4D data is supplied) and run \
                         the classic gradient_unwarp routine on it. This means only single volume spatial unwarping.')
 
-    p_io = p.add_argument_group("Input/Output specifications")
+    # input/output additional options
     p_io.add_argument('--save-jac', action=arg.BooleanOptionalAction, default=False,
                   help='Save the Jacobian as a .nii file. Default: True')
     p_io.add_argument('--save-fullwarp-abs', action=arg.BooleanOptionalAction, default=False,
@@ -93,14 +94,22 @@ def argument_parse_gradunwarp(argv=None):
     p_io.add_argument('--save-qc', action=arg.BooleanOptionalAction, default=False,
                   help='Save voxelwise B-matrix QA maps (b-value %% deviation and b-vector angular deviation in degrees). Default: False')
     
-    # misc
+    # misc TODO currently it doesnt do anything
     p_optional.add_argument('--verbose', action=arg.BooleanOptionalAction, default=True)
+
+    return p
+
+
+def argument_parse_gradunwarp(argv=None):
+    '''Arguments parser from the command line
+    '''
+    p = build_parser()
 
     # parse arguments and return
     args = p.parse_args(argv)
 
     # check for bval bvec if vbmat should be exported
-    is_mif = args.infile.lower().endswith(('.mif', '.mif.gz'))
+    is_mif = args.infile.lower().endswith('.mif')
     if args.voxelwise_bmatrix and not is_mif:
         missing = [flag for flag, val in (('--bval', args.bval), ('--bvec', args.bvec)) if val is None]
         if missing:
@@ -151,20 +160,16 @@ class DWIGradientUnwarpRunner(object):
         else:
             raise OSError('Gradient coil information supplied incorrectly. Please use one of the -p/-g/-c flags.')
 
-
         # get only volume and affine, discard header TODO can be improved to forward the header for meta propagation
         self.vol, self.m_rcs2ras = utils.get_vol_affine(self.args.infile)
 
-        # call unwarper
-        # self.unwarper = Unwarper( self.vol, self.m_rcs2ras, self.args.vendor, self.coeffs, self.args.infile )
-
         # collect all options
-        opts = {
-            k: getattr(self.args, k) for k in self._UNWARPER_OPTS if getattr(self.args, k, None) is not None
-        }
+        opts = {k: getattr(self.args, k) for k in self._UNWARPER_OPTS if getattr(self.args, k, None) is not None}
 
         log.debug("Unwarper options: %s", opts)
 
+        # call unwarper
+        # self.unwarper = Unwarper( self.vol, self.m_rcs2ras, self.args.vendor, self.coeffs, self.args.infile )
         self.unwarper = Unwarper(
             self.vol,
             self.m_rcs2ras,

@@ -15,8 +15,8 @@ from dwigradunwarp.utils import existing_file
 log = globals.get_logger()
 
 
-def argument_parse_vbmat(argv=None):
-    """Parse command-line arguments for ``voxelwise_bmatrix``."""
+def build_parser() -> arg.ArgumentParser:
+    """Build the command-line argument parser for ``voxelwise_bmatrix``."""
     usage = """
     voxelwise_bmatrix --fullwarp <fullwarp_abs.nii> --bval <file.bval> --bvec <file.bvec> -o <outprefix> [options]
     voxelwise_bmatrix -i <dwi.nii> (-g <file.grad> | -c <file.coef> | -p <file.npz>) --bval <file.bval> --bvec <file.bvec> -o <outprefix> [options]
@@ -25,6 +25,7 @@ def argument_parse_vbmat(argv=None):
     """
 
     p = arg.ArgumentParser(
+        prog="voxelwise_bmatrix",
         description=(
             "Estimate voxelwise corrected b-values, b-vectors, and/or full 3x3 "
             "B-matrices from gradient nonlinearity warp or deviation fields "
@@ -48,7 +49,7 @@ def argument_parse_vbmat(argv=None):
     )
     p_geom.add_argument(
         "--fullwarp", type=existing_file, default=None,
-        help="Absolute full warp image in FSL scaled-mm coordinates (e.g. *_fullwarp-abs.nii).",
+        help="Absolute full warp image in FSL scaled-mm coordinates (e.g. <prefix>_fullwarp-abs.nii).",
     )
     p_geom.add_argument(
         "-i", "--infile", type=existing_file, default=None,
@@ -115,6 +116,12 @@ def argument_parse_vbmat(argv=None):
     )
     p_opt.add_argument("--verbose", action=arg.BooleanOptionalAction, default=True)
 
+    return p
+
+
+def argument_parse_vbmat(argv=None):
+    """Parse command-line arguments for ``voxelwise_bmatrix``."""
+    p = build_parser()
     args = p.parse_args(argv)
 
     # Validate geometry source selection (exactly one mode)

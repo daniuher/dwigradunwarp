@@ -20,11 +20,15 @@ def existing_file(value: str) -> str:
         raise arg.ArgumentTypeError(f"{value} not found")
     return value
 
-def argument_parse_gradunwarp():
-    '''Arguments parser from the command line
+def build_parser() -> arg.ArgumentParser:
+    '''Build the command-line argument parser for ``gradient_unwarp``.
     '''
     # initiate
-    p = arg.ArgumentParser(usage=globals.usage)
+    p = arg.ArgumentParser(
+        prog="gradient_unwarp",
+        description="Spatial gradient nonlinearity unwarping tool (legacy gradunwarp interface).",
+        usage=getattr(globals, "usage", None),
+    )
 
     # version print
     p.add_argument('--version', '-v', action='version', version=globals.VERSION)
@@ -59,7 +63,14 @@ def argument_parse_gradunwarp():
 
     p.add_argument('--verbose', action='store_true', default=False)
 
-    args = p.parse_args()
+    return p
+
+
+def argument_parse_gradunwarp(argv=None):
+    '''Arguments parser from the command line
+    '''
+    p = build_parser()
+    args = p.parse_args(argv)
 
     # do some validation
     if not os.path.exists(args.infile):
