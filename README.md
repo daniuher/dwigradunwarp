@@ -1,7 +1,7 @@
 # dwigradunwarp
 ![ Status ](https://img.shields.io/badge/Status-In%20development-orange)
 ![ Code execution ](https://img.shields.io/badge/Code%20executability-Not%20ready-red)
-![ Code execution ](https://img.shields.io/badge/Documentation-readthedocs-blue)
+[![Documentation](https://img.shields.io/badge/Documentation-readthedocs-blue)](https://dwigradunwarp.readthedocs.io/)
 
 `dwigradunwarp` is a Python toolbox for correcting the gradient nonlinearity effects in diffusion-weighted MRI (DWI) data. Currently, it can
 process Siemens data. Development input for other vendors is welcome! 
