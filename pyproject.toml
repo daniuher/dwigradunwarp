@@ -33,6 +33,16 @@ dependencies = [
     "tqdm",
 ]
 
+[project.optional-dependencies]
+docs = [
+    "sphinx>=7.0",
+    "myst-parser>=3.0",
+    "furo",
+    "sphinx-copybutton",
+    "sphinx-design",
+    "sphinx-argparse",
+]
+
 [project.scripts]
 gradient_unwarp = "dwigradunwarp.cli.gradient_unwarp:main"
 dwigradunwarp = "dwigradunwarp.cli.dwigradunwarp:main"
@@ -41,6 +51,7 @@ evaluate_spharms = "dwigradunwarp.cli.evaluate_spharms:main"
 
 [project.urls]
 Homepage = "https://github.com/daniuher/dwigradunwarp"
+Documentation = "https://dwigradunwarp.readthedocs.io/"
 Repository = "https://github.com/daniuher/dwigradunwarp"
 Issues = "https://github.com/daniuher/dwigradunwarp/issues"
 
