@@ -8,16 +8,16 @@ You need:
 
 1. A 4D (or 3D) DWI volume in `.nii`, `.nii.gz`, `.mgh`, `.mgz`, or `.mif` format.
 2. Coil-specific gradient nonlinearity spherical harmonic coefficients (`.grad` or `.coef` file from the scanner vendor) **or** a pre-evaluated `.npz` file.
-3. For voxelwise B-matrix estimation on non-`.mif` inputs: the nominal FSL-format `.bval` and `.bvec` files. (For `.mif` inputs, the embedded `dw_scheme` header is read automatically.)
+3. For voxelwise B-matrix estimation on non-`.mif` inputs: the nominal FSL-format `.bval` and `.bvec` files. For `.mif` inputs, make sure the `.mif` file has embedded the `dw_scheme` in its header (via `-fslgrad` MRtrix flag). Then it will be read automatically.
 
 ## Full Pipeline (Spatial Unwarping + Voxelwise B-matrix)
 
 ::::{tab-set}
 
-:::{tab-item} NIfTI + FSL bval/bvec
+:::{tab-item} NIFTI + .bval/.bvec
 ```bash
 dwigradunwarp \
-    -i /path/to/dwi.nii.gz \
+    -i /path/to/dwi.nii(.gz) \
     -g /path/to/coeff.grad \
     -o /path/to/output_prefix \
     --bval /path/to/dwi.bval \

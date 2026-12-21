@@ -19,7 +19,9 @@ Currently, `dwigradunwarp` is installed locally from the GitHub repository:
 git clone https://github.com/daniuher/dwigradunwarp.git
 cd dwigradunwarp
 pip install -e .
-```
+```  
+
+The package is under active development. When version 0.1.0 release is reached, then it will distributed via common python package repositories.
 
 ### Verify the Installation
 
@@ -32,7 +34,7 @@ dwigradunwarp --help
 
 ## Installing Documentation Dependencies
 
-To build these docs locally with Sphinx:
+You likely don't need this, but you would need this to build these readthedocs pages locally with Sphinx:
 
 ```bash
 pip install -e ".[docs]"
