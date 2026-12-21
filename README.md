@@ -10,7 +10,7 @@ This toolbox is based on the `gradunwarp` package - [Human Connectome Project ve
 
 > [!WARNING]  
 > **ETA Dec 2026 / Jan 2027**.
-> The `dwigradunwarp` command runs and finishes fine, however validation is ongoing. Other exposed commands remain untested still.
+> The `dwigradunwarp` command runs and finishes fine on `.nii` files, and validation is ongoing. Other exposed commands and formats remain untested/unimplemented.
 
 
 ## Additions in `dwigradunwarp`
