@@ -1,0 +1,33 @@
+/* Light blue tint for sphinx-design cards */
+:root {
+  --sd-color-card-background: #e4effa;
+  --sd-color-card-border: #d0e2f5;
+  --sd-color-card-border-hover: #7fb3e8;
+}
+
+.sd-card-hover:hover {
+  background-color: #e4effa;
+}
+
+/* Dark mode equivalent for Furo theme */
+body[data-theme="dark"] {
+  --sd-color-card-background: #1a2433;
+  --sd-color-card-border: #2c3e55;
+  --sd-color-card-border-hover: #4e7cb2;
+}
+
+body[data-theme="dark"] .sd-card-hover:hover {
+  background-color: #212f42;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme="light"]) {
+    --sd-color-card-background: #1a2433;
+    --sd-color-card-border: #2c3e55;
+    --sd-color-card-border-hover: #4e7cb2;
+  }
+
+  body:not([data-theme="light"]) .sd-card-hover:hover {
+    background-color: #212f42;
+  }
+}
