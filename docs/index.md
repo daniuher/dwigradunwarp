@@ -2,7 +2,7 @@
 
 **Gradient nonlinearity correction for diffusion-weighted MRI (DWI) data.**
 
-`dwigradunwarp` is a Python 3 toolbox based on the [Human Connectome Project `gradunwarp` package](https://github.com/Washington-University/gradunwarp). It extends spatial gradient nonlinearity unwarping to 4D DWI datasets and adds pure-Python voxelwise B-matrix estimation and quality assessment maps.
+`dwigradunwarp` is a Python 3 toolbox based on the [Human Connectome Project `gradunwarp` package](https://github.com/Washington-University/gradunwarp). It extends spatial gradient nonlinearity unwarping to 4D DWI datasets and adds a voxelwise B-matrix estimation and a few quality assessment maps.
 
 :::{warning}
 `dwigradunwarp` is under active development. Currently, Siemens coil coefficient files are supported; contributions for additional vendors are welcome!
@@ -24,14 +24,14 @@ Automatic spatial unwarping of 3D and 4D DWI volumes with optional Jacobian inte
 :link: user_guide/voxelwise_bmatrix
 :link-type: doc
 
-Pure-Python translation of FSL `calc_grad_perc_dev` and voxelwise corrected b-values, b-vectors, and full 3×3 B-matrices following Bammer et al. (2003).
+Calculates the voxelwise corrected b-values and b-vectors following Bammer et al. (2003). The output format can be either as a voxelwise 3x3 B-matrix (a single NIFTI file) or voxelwise b-values and 1x3 gradient vectors (two separate NIFTI files).
 :::
 
 :::{grid-item-card} Pre-evaluated Harmonics
 :link: user_guide/spatial_unwarping
 :link-type: doc
 
-Support for reusing pre-evaluated spherical harmonic `.npz` fields so imaging centers can evaluate coil coefficients once and process subjects rapidly.
+Support for reusing pre-evaluated spherical harmonic `.npz` fields so imaging centers can evaluate coil coefficients once and process subjects rapidly. Also allows centers to distribute the pre-evaluated harmonics instead of the coil coefficient files.
 :::
 
 :::{grid-item-card} Quality Assessment & Broad I/O
