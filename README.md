@@ -1,6 +1,6 @@
 # dwigradunwarp
 ![ Status ](https://img.shields.io/badge/Status-In%20development-orange)
-![ Code execution ](https://img.shields.io/badge/Code%20executability-Not%20ready-red)
+![ Code execution ](https://img.shields.io/badge/Code%20executability-Partial-orange)
 [![Documentation](https://img.shields.io/badge/Documentation-readthedocs-blue)](https://dwigradunwarp.readthedocs.io/)
 
 `dwigradunwarp` is a Python toolbox for correcting the gradient nonlinearity effects in diffusion-weighted MRI (DWI) data. Currently, it can
@@ -9,7 +9,8 @@ process Siemens data. Development input for other vendors is welcome!
 This toolbox is based on the `gradunwarp` package - [Human Connectome Project version of the gradunwarp package](https://github.com/Washington-University/gradunwarp). Upstream commit history prior (and incl.) to `da4ceba7c16c8db2b53846bd455b53b24f840447` was removed when splitting this into a standalone repository. See `Copying.md` for full upstream license and copyright notices.
 
 > [!WARNING]  
-> I have most of the code ready, I just need to organize it into the repo. **ETA Dec 2026 / Jan 2027**
+> **ETA Dec 2026 / Jan 2027**.
+> The `dwigradunwarp` command runs and finishes fine, however validation is ongoing. Other exposed commands remain untested still.
 
 
 ## Additions in `dwigradunwarp`
