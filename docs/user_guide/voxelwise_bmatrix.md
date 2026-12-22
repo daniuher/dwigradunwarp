@@ -46,11 +46,10 @@ Control output representation via `-bf` / `--bmat_format`:
 
 Good to know: the file size scales linearly. For example, for a standard high-resoltuion DWI dataset (1GB .nii float32 file), `*_voxelwise-bvec.nii` would be 3GB and the `*_voxelwise-bmat.nii` would be 9GB. 
 
-To obtain the **B-matrix** from the separate voxelwise bvecs and bvals, you can simply calculate the outer product of the gradient vectors scaled by the *b-value* as:
+To obtain the **B-matrix** from the separate voxelwise bvecs and bvals, you can simply calculate the outer product of the gradient vectors scaled by the *b-value* as:  
+
 $$
-\begin{aligned}
 \mathbf{B}_{\text{eff}} &= b \mathbf{g} \mathbf{g}^T
-\end{aligned}
 $$
 
 with $\mathbf{g}$ being the voxelwise gradient vector and $b$ the b-value.
