@@ -49,10 +49,10 @@ Good to know: the file size scales linearly. For example, for a standard high-re
 To obtain the **B-matrix** from the separate voxelwise bvecs and bvals, you can simply calculate the outer product of the gradient vectors scaled by the *b-value* as:  
 
 $$
-\mathbf{B}_{\text{eff}} &= b \mathbf{g} \mathbf{g}^T
+\mathbf{B}_{\text{eff}} = b_{\text{eff}} \mathbf{g}_{\text{eff}} \mathbf{g}_{\text{eff}}^\top
 $$
 
-with $\mathbf{g}$ being the voxelwise gradient vector and $b$ the b-value.
+with $\mathbf{g}_{\text{eff}}$ being the voxelwise gradient vector and $b_{\text{eff}}$ the b-value.
 
 Passing `--save-grad-dev` additionally saves `*_grad-dev.nii` with shape `(nx, ny, nz, 9)` in HCP/FSL channel order (`[dfw_x/dx, dfw_x/dy, dfw_x/dz, dfw_y/dx, ...]`).
 
