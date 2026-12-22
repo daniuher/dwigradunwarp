@@ -91,6 +91,10 @@ Most of the time, I find myself going to AI same way I would go to Stack Overflo
 * Nibabel team
 
 
+## Funding
+This work was supported by the Deutsche Forschungsgemeinschaft - Project ID: 42589994 (SFB1436).   
+
+
 ## References
 1. Bammer R, Markl M, Barnett A, Acar B, Alley MT, Pelc NJ, Glover GH, Moseley ME. Analysis and generalized correction of the effect of spatial gradient field distortions in diffusion-weighted imaging. Magn Reson Med. 2003 Sep;50(3):560-9. doi: 10.1002/mrm.10545. PMID: 12939764.  
 
