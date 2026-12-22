@@ -1,16 +1,16 @@
 # dwigradunwarp
-![ Status ](https://img.shields.io/badge/Status-In%20development-orange)
-![ Code execution ](https://img.shields.io/badge/Code%20executability-Partial-orange)
+![ Status ](https://img.shields.io/badge/Status-Alpha%20v0.1.0-orange)
+![ Code execution ](https://img.shields.io/badge/Code%20executability-Runs-green)
+![ Validation ](https://img.shields.io/badge/Validation-Ongoing-orange)
 [![Documentation](https://img.shields.io/badge/Documentation-readthedocs-blue)](https://dwigradunwarp.readthedocs.io/)
 
 `dwigradunwarp` is a Python toolbox for correcting the gradient nonlinearity effects in diffusion-weighted MRI (DWI) data. Currently, it can
 process Siemens data. Development input for other vendors is welcome! 
 
-This toolbox is based on the `gradunwarp` package - [Human Connectome Project version of the gradunwarp package](https://github.com/Washington-University/gradunwarp). Upstream commit history prior (and incl.) to `da4ceba7c16c8db2b53846bd455b53b24f840447` was removed when splitting this into a standalone repository. See `Copying.md` for full upstream license and copyright notices.
-
 > [!WARNING]  
-> **ETA Dec 2026 / Jan 2027**.
-> The `dwigradunwarp` command runs and finishes fine on `.nii` files, and validation is ongoing. Other exposed commands and formats remain untested/unimplemented.
+> This toolbox is based on the `gradunwarp` package - [Human Connectome Project version of the gradunwarp package](https://github.com/Washington-University/gradunwarp). 
+> Upstream commit history prior (and incl.) to `da4ceba7c16c8db2b53846bd455b53b24f840447` was removed when splitting this into a standalone repository. 
+> See `Copying.md` for full upstream license and copyright notices.
 
 
 ## Additions in `dwigradunwarp`
@@ -26,10 +26,13 @@ This toolbox is based on the `gradunwarp` package - [Human Connectome Project ve
  
 
 ## Exposed commands
-`dwigradunwarp` - full utility. Runs spatial unwarping and voxelwise B-matrix calculation on the 4D DWI input data.  
-`gradient_unwarp` - spatial unwarping tool, functionally very similar to the original `gradient_unwarp.py`  
-`voxelwise_bmatrix` - estimates only the voxelwise B-matrix given the 4D DWI data and .coeff file (or pre-evaluated .npz file)  
-`evaluate_spharms` - evaluates the spherical harmonic coefficients from the .coeff file and stores them as .npz. Allows for immediate reuse on data from the same hardware.    
+
+| Command | Description |
+| :--- | :--- |
+| `dwigradunwarp` | Full utility. Runs spatial unwarping and voxelwise B-matrix calculation on the 4D DWI input data. |
+| `gradient_unwarp` | Spatial unwarping tool, functionally very similar to the original `gradient_unwarp.py`. |
+| `voxelwise_bmatrix` | Estimates only the voxelwise B-matrix given the 4D DWI data and `.coeff` file (or pre-evaluated `.npz` file). |
+| `evaluate_spharms` | Evaluates the spherical harmonic coefficients from the `.coeff` file and stores them as `.npz`. Allows for immediate reuse on data from the same hardware. |
 
 
 ## Installation
@@ -43,23 +46,29 @@ I recommened using `conda` or other virtual Python environment solution.
 ## Usage
 Generally, the most common usage follows the full utility command
 ```bash
-dwigradunwarp -i </path/to/dwi.nii> -c </path/to/grad.coeff> -o </path/to/output_prefix> -bval </path/to/dwi.bval> -bval </path/to/dwi.bvec> 
+dwigradunwarp -i </path/to/dwi.nii> -c </path/to/grad.coeff> -o </path/to/output_prefix> --bval </path/to/dwi.bval> --bval </path/to/dwi.bvec>
 ```  
 
 
 In case you want to do only spatial unwarping and skip the voxelwise B-matrix estimation, then you can run:
 ```bash
 dwigradunwarp -i </path/to/dwi.nii> -c </path/to/grad.coeff> -o </path/to/output_prefix> --no-voxelwise_bmatrix
-```  
+```    
+
+By default, the fullwarp is estimated on a 60x60x60 and runs only linear interpolation. This is very quick, but there is a tradeoff with accuracy. To get higher results, you can increase both parameters as:  
+```bash
+dwigradunwarp -i </path/to/dwi.nii> -c </path/to/grad.coeff> -o </path/to/output_prefix> --bval </path/to/dwi.bval> --bval </path/to/dwi.bvec> --numpoints 256 --interp_order 3
+``` 
+Numpoints will signal 256x256x256 grid and 3rd order signifies cubic spline interpolation. See documentation for more info on input parameters.
 
 
 ## Required inputs
-You either need the `*.coeff` / `*.grad` file containing the coil-specific spherical harmonic coefficients;
-or a set of pre-evaluated coefficients in the .npz format.
+You either need the `*.coeff` / `*.grad` file containing the coil-specific spherical harmonic coefficients.
+You can then either run `dwigradunwarp` directly, or only evaluate the spherical harmonic coefficients and use the set of pre-evaluated coefficients in the .npz format for further corrections.
 
 
 ## OS compatibility
-
+All coding, testing, and developments were done on Debian GNU/Linux 13 x86_64.
 
 
 ## Acknowledgement of dependencies
@@ -78,10 +87,6 @@ Most of the time, I find myself going to AI same way I would go to Stack Overflo
 * Karl Helmer - Project Incharge
 * Krish Subramaniam
 * Nibabel team
-
-
-
-
 
 
 ## References

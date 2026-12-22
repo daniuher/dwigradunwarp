@@ -84,11 +84,10 @@ html_theme = "furo"
 html_title = f"{project} {release}"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
+html_js_files = ["custom.js"]
 
 html_theme_options = {
-    "source_repository": "https://github.com/daniuher/dwigradunwarp",
-    "source_branch": "main",
-    "source_directory": "docs/",
+    "top_of_page_buttons": [],
 }
 
 # -- Google Search Console verification --------------------------------------

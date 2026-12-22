@@ -31,3 +31,37 @@ body[data-theme="dark"] .sd-card-hover:hover {
     background-color: #212f42;
   }
 }
+
+/* GitHub repository link next to theme toggle */
+.github-link-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.github-link-container a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.github-link-container svg {
+  color: inherit;
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.github-link-header {
+  margin-right: 0.5rem;
+}
+
+@media (max-width: 63em) {
+  .github-link-content {
+    display: none;
+  }
+
+  .github-link-header svg {
+    height: 1.5rem;
+    width: 1.5rem;
+  }
+}
