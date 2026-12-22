@@ -1,7 +1,7 @@
 # dwigradunwarp
 ![ Status ](https://img.shields.io/badge/Status-beta-orange)
-![ Version ](https://img.shields.io/badge/Status-v0.1.0-orange)
-![ Code execution ](https://img.shields.io/badge/Code%20executability-Runs-green)
+![ Version ](https://img.shields.io/badge/Version-v0.1.0-orange)
+![ Code execution ](https://img.shields.io/badge/Code%20executability-runs-green)
 ![ Validation ](https://img.shields.io/badge/Validation-Ongoing-orange)
 [![Documentation](https://img.shields.io/badge/Documentation-readthedocs-blue)](https://dwigradunwarp.readthedocs.io/)
 
