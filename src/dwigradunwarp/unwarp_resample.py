@@ -20,7 +20,15 @@ from concurrent.futures import ThreadPoolExecutor
 from . import globals, utils
 from .globals import siemens_max_det
 from .utils import CoordsVector as CV
-from .io import save_nifti_file, save_mif_file, save_nifti_file_noref, save_mgh_file_noref
+from .io import (
+    get_pixdims,
+    load_image_header,
+    save_mgh_file_noref,
+    save_mif_file,
+    save_nifti_file,
+    save_nifti_file_noref,
+)
+from .mrtrix_io import Image as MifImage
 from .coeffs import load_preevaluated_spharms
 
 #np.seterr(all='raise')
@@ -33,7 +41,8 @@ class Unwarper(object):
     # def __init__(self, vol, m_rcs2ras, vendor, coeffs, fileName, preeval_path=None):
     def __init__(self, vol, m_rcs2ras, vendor, coeffs, fileName,
                  preeval_path=None, warp=False, nojac=False, fovmin=None, fovmax=None,
-                 numpoints=None, order=1, n_jobs=1, legacy_mode=False):
+                 numpoints=None, order=1, n_jobs=1, legacy_mode=False,
+                 jacobian_mode="fixed"):
 
         '''
         For compatibility reasons, the Unwarper is kept mostly as in the original gradunwarp,
@@ -64,13 +73,16 @@ class Unwarper(object):
         self.coeffs = coeffs
         self.preeval_path = preeval_path
         self.name = fileName
-        self.imhdr = nib.load(fileName)
-        self.pixdims = tuple(float(z) for z in self.imhdr.header.get_zooms()[:3])
+        self.imhdr = load_image_header(fileName) if fileName is not None else None
+        self.pixdims = get_pixdims(self.imhdr, affine=self.m_rcs2ras)
 
         self.warp = warp
         self.nojac = nojac
         self.m_rcs2lai = None
         self.legacy_mode = legacy_mode
+        if jacobian_mode not in ("fixed", "original"):
+            raise ValueError(f"Unsupported jacobian_mode {jacobian_mode!r}. Expected 'fixed' or 'original'.")
+        self.jacobian_mode = jacobian_mode
 
         # grid is uninit by default
         self.fovmin = fovmin
@@ -95,47 +107,13 @@ class Unwarper(object):
         We evaluate the spherical harmonics on a less sampled grid.
         This is a spacetime vs accuracy tradeoff.
         '''
-
-        # init the grid first
-        if self.fovmin is None:
-            fovmin = globals.siemens_fovmin
-        else:
-            fovmin = self.fovmin
-        if self.fovmax is None:
-            fovmax = globals.siemens_fovmax
-        else:
-            fovmax = self.fovmax
-        if self.numpoints is None:
-            numpoints = globals.siemens_numpoints
-        else:
-            numpoints = self.numpoints
-
-        # convert to mm
-        fovmin = fovmin * 1000.
-        fovmax = fovmax * 1000.
-        # the grid in meters. this is needed for spherical harmonics
-        vec = np.linspace(fovmin, fovmax, numpoints)
-        gvx, gvy, gvz = np.meshgrid(vec, vec, vec)
-        # mm
-        cf = (fovmax - fovmin) / (numpoints - 1)
-        grid_spacing = CV(cf, cf, cf)
-
-        # deduce the transformation from rcs to grid
-        g_rcs2xyz = np.array( [[0, cf, 0, fovmin],
-                               [cf, 0, 0, fovmin],
-                               [0, 0, cf, fovmin],
-                               [0, 0, 0, 1]], dtype=np.float32 )
-
-        # get the grid to rcs transformation also
-        g_xyz2rcs = np.linalg.inv(g_rcs2xyz)
-
-        log.info('Evaluating spherical harmonics')
-        log.info('on a ' + str(numpoints) + '^3 grid')
-        log.info('with extents ' + str(fovmin) + 'mm to ' + str(fovmax) + 'mm')
-        gvxyz = CV(gvx, gvy, gvz)
-        _dv, _dxyz = eval_spherical_harmonics(coeffs, vendor, gvxyz)
-
-        return CV(_dv.x, _dv.y, _dv.z), g_xyz2rcs, grid_spacing
+        return eval_spharm_grid(
+            vendor,
+            coeffs,
+            fovmin=self.fovmin,
+            fovmax=self.fovmax,
+            numpoints=self.numpoints,
+        )
 
     def estimate_warp(self):
         """Estimate warp coordinates, Jacobian, and FSL absolute warp without resampling."""
@@ -156,7 +134,7 @@ class Unwarper(object):
 
         # Evaluate spherical harmonics on a smaller grid
         if self.preeval_path is not None:
-            dv, g_xyz2rcs, grid_spacing = load_preevaluated_spharms(self.preeval_path)
+            dv, g_xyz2rcs, grid_spacing = load_preevaluated_spharms(self.preeval_path, expected_vendor=self.vendor)
         else:
             dv, g_xyz2rcs, grid_spacing = self.eval_spharm_grid(self.vendor, self.coeffs)
 
@@ -240,7 +218,9 @@ class Unwarper(object):
             if dxyz == 0:
                 vjacdet_lps = 1
             else:
-                vjacdet_lps = eval_siemens_jacobian_mult(dv, grid_spacing)
+                vjacdet_lps = eval_siemens_jacobian_mult(
+                    dv, grid_spacing, mode=self.jacobian_mode
+                )
                 # if polarity is negative, the jacobian is also inversed
                 if self.polarity == -1:
                     vjacdet_lps = 1. / vjacdet_lps
@@ -258,11 +238,10 @@ class Unwarper(object):
         vc, vr = np.meshgrid(np.arange(nc), np.arange(nr))
 
         # Compute transform to map the internal voxel coordinates to FSL scaled mm coordinates
-        # img = nib.load(self.name)
-        pixdim1, pixdim2, pixdim3 = self.imhdr.header.get_zooms()[:3]
-        dim1 = self.imhdr.shape[0]
+        pixdim1, pixdim2, pixdim3 = self.pixdims
+        dim1 = self.vol.shape[0]
 
-        if np.linalg.det(self.imhdr.affine[:3, :3]) > 0:
+        if np.linalg.det(self.m_rcs2ras[:3, :3]) > 0:
             log.info('Input volume is NEUROLOGICAL orientation. Flipping x-axis in output fullWarp_abs.nii.gz')
             # if neurological then flip x coordinate (both here in premat and later in postmat)
             m_vox2fsl = np.array([[-1.0*pixdim1, 0.0, 0.0, pixdim1*(dim1-1)],
@@ -348,9 +327,8 @@ class Unwarper(object):
     def _compute_vox2fsl(self, dim1):
         """Compute voxel-to-FSL scaled mm matrix. Essentially just scaling and potentially axis flip in case of neuro orientation."""
 
-        # img = nib.load(self.name)
-        pixdim1, pixdim2, pixdim3 = self.imhdr.header.get_zooms()[:3]
-        if np.linalg.det(self.imhdr.affine[:3, :3]) > 0:
+        pixdim1, pixdim2, pixdim3 = self.pixdims
+        if np.linalg.det(self.m_rcs2ras[:3, :3]) > 0:
             log.info("Input volume is NEUROLOGICAL orientation. Flipping x-axis in output fullWarp_abs.nii.gz")
             return np.array(
                 [[-1.0 * pixdim1, 0.0, 0.0, pixdim1 * (dim1 - 1)],
@@ -520,7 +498,9 @@ class Unwarper(object):
             if dxyz == 0:
                 vjacdet_lps = 1
             else:
-                vjacdet_lps = eval_siemens_jacobian_mult(dv, grid_spacing)
+                vjacdet_lps = eval_siemens_jacobian_mult(
+                    dv, grid_spacing, mode=self.jacobian_mode
+                )
 
                 # In the original non_linear_unwarp_siemens(), the polarity is checked on every slice,
                 # which I think for standard usage is unnecessary. 
@@ -601,8 +581,14 @@ class Unwarper(object):
             save_nifti_file_noref(self.out, self.m_rcs2ras, args.outprefix + '.' + args.outformat)
         elif args.outformat in ['mgh', 'mgz']:
             save_mgh_file_noref(self.out, self.m_rcs2ras, args.outprefix + '.' + args.outformat)
-        elif args.outformat == 'mif':
-            raise OSError('Saving mif not yet ready')
+        elif args.outformat in ['mif', 'mif.gz']:
+            ref_mif = self.imhdr if isinstance(self.imhdr, MifImage) else None
+            save_mif_file(
+                self.out,
+                self.m_rcs2ras,
+                args.outprefix + '.' + args.outformat,
+                ref_mif=ref_mif,
+            )
         else:
             raise OSError(f'Specified output extension not recognized. This was however \
                 supposed to be caught at the beginning and somehow you got the script to let \
@@ -618,8 +604,82 @@ class Unwarper(object):
             save_nifti_file_noref(self.fullwarp, self.m_rcs2ras, args.outprefix + '_fullwarp-abs.nii')
 
         
-def eval_siemens_jacobian_mult(F, dxyz):
+def eval_spharm_grid(vendor, coeffs, fovmin=None, fovmax=None, numpoints=None):
+    '''Evaluate spherical harmonic displacement fields on a regular 3D grid.
+
+    Parameters
+    ----------
+    vendor : str
+        Scanner vendor (``'siemens'`` or ``'ge'``).
+    coeffs : Coeffs
+        Parsed spherical harmonic coefficients.
+    fovmin : float, optional
+        Minimum grid extent in meters (defaults to ``globals.siemens_fovmin``).
+    fovmax : float, optional
+        Maximum grid extent in meters (defaults to ``globals.siemens_fovmax``).
+    numpoints : int, optional
+        Number of grid points along each axis (defaults to ``globals.siemens_numpoints``).
+
+    Returns
+    -------
+    tuple[CoordsVector, np.ndarray, CoordsVector]
+        ``(dv, g_xyz2rcs, grid_spacing)`` where ``dv`` holds the 3D displacement
+        fields in mm, ``g_xyz2rcs`` is the 4x4 physical-to-grid affine, and
+        ``grid_spacing`` is the per-axis grid spacing in mm.
     '''
+    fovmin = globals.siemens_fovmin if fovmin is None else float(fovmin)
+    fovmax = globals.siemens_fovmax if fovmax is None else float(fovmax)
+    numpoints = globals.siemens_numpoints if numpoints is None else int(numpoints)
+
+    if fovmax <= fovmin:
+        raise ValueError(f"fovmax ({fovmax}) must be greater than fovmin ({fovmin}).")
+    if numpoints < 2:
+        raise ValueError(f"numpoints must be >= 2, got {numpoints}.")
+
+    # convert to mm
+    fovmin_mm = fovmin * 1000.
+    fovmax_mm = fovmax * 1000.
+    vec = np.linspace(fovmin_mm, fovmax_mm, numpoints)
+    gvx, gvy, gvz = np.meshgrid(vec, vec, vec)
+    # mm
+    cf = (fovmax_mm - fovmin_mm) / (numpoints - 1)
+    grid_spacing = CV(cf, cf, cf)
+
+    # deduce the transformation from rcs to grid
+    g_rcs2xyz = np.array( [[0, cf, 0, fovmin_mm],
+                           [cf, 0, 0, fovmin_mm],
+                           [0, 0, cf, fovmin_mm],
+                           [0, 0, 0, 1]], dtype=np.float32 )
+
+    # get the grid to rcs transformation also
+    g_xyz2rcs = np.linalg.inv(g_rcs2xyz)
+
+    log.info('Evaluating spherical harmonics')
+    log.info('on a ' + str(numpoints) + '^3 grid')
+    log.info('with extents ' + str(fovmin_mm) + 'mm to ' + str(fovmax_mm) + 'mm')
+    gvxyz = CV(gvx, gvy, gvz)
+    _dv, _dxyz = eval_spherical_harmonics(coeffs, vendor, gvxyz)
+
+    return CV(_dv.x, _dv.y, _dv.z), g_xyz2rcs, grid_spacing
+
+
+def eval_siemens_jacobian_mult(F, dxyz, mode="fixed"):
+    '''Evaluate the Siemens Jacobian determinant multiplier on the harmonics grid.
+
+    Parameters
+    ----------
+    F : CoordsVector
+        Displacement field ``(F.x, F.y, F.z)`` evaluated on ``np.meshgrid`` with
+        default ``indexing='xy'`` (axis 0 = y, axis 1 = x, axis 2 = z).
+    dxyz : CoordsVector
+        Grid spacings ``(dx, dy, dz)``.
+    mode : {'fixed', 'original'}, optional
+        ``'fixed'`` (default) unpacks ``np.gradient`` along ``(dy, dx, dz)`` to match
+        ``meshgrid(indexing='xy')`` (fixes Washington-University/gradunwarp#28).
+        ``'original'`` preserves the legacy upstream ``gradunwarp`` behavior (swapped
+        x/y derivatives) for regression comparison.
+        Affects only Jacobian intensity modulation, not the spatial warp or voxelwise
+        B-matrix.
     '''
     d0, d1, d2 = dxyz.x, dxyz.y, dxyz.z
     #print F.x.shape, d0, d1, d2
@@ -627,9 +687,20 @@ def eval_siemens_jacobian_mult(F, dxyz):
     if d0 == 0 or d1 == 0 or d2 == 0:
         raise ValueError('weirdness found in Jacobian calculation')
 
-    dFxdx, dFxdy, dFxdz = np.gradient(F.x, d0, d1, d2)
-    dFydx, dFydy, dFydz = np.gradient(F.y, d0, d1, d2)
-    dFzdx, dFzdy, dFzdz = np.gradient(F.z, d0, d1, d2)
+    if mode == "fixed":
+        # np.meshgrid defaults to indexing='xy': axis 0 is y, axis 1 is x, axis 2 is z
+        dFxdy, dFxdx, dFxdz = np.gradient(F.x, d1, d0, d2)
+        dFydy, dFydx, dFydz = np.gradient(F.y, d1, d0, d2)
+        dFzdy, dFzdx, dFzdz = np.gradient(F.z, d1, d0, d2)
+    elif mode == "original":
+        # Legacy upstream gradunwarp behavior (swaps x/y derivatives; issue #28)
+        dFxdx, dFxdy, dFxdz = np.gradient(F.x, d0, d1, d2)
+        dFydx, dFydy, dFydz = np.gradient(F.y, d0, d1, d2)
+        dFzdx, dFzdy, dFzdz = np.gradient(F.z, d0, d1, d2)
+    else:
+        raise ValueError(
+            f"Unsupported jacobian_mode {mode!r}. Expected 'fixed' or 'original'."
+        )
 
     jacdet = (1. + dFxdx) * (1. + dFydy) * (1. + dFzdz) \
            - (1. + dFxdx) * dFydz * dFzdy \

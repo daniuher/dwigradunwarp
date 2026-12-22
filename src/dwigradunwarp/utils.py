@@ -5,12 +5,14 @@
 #
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
 
+import os
 from collections import namedtuple
 
 import numpy as np
 import nibabel as nib
 from nibabel.affines import apply_affine
-import os
+
+from . import io
 
 # This is a container class that has 3 np.arrays which contain
 # the x, y and z coordinates respectively. For example, the output
@@ -24,8 +26,7 @@ def transform_coordinates(A, M):
     return CoordsVector(*transformed)
 
 def get_vol_affine(infile):
-    nibimage = nib.load(infile)
-    return np.asanyarray(nibimage.dataobj), nibimage.affine
+    return io.get_vol_affine(infile)
 
 def existing_file(path):
     if not os.path.exists(path):

@@ -32,7 +32,7 @@ def build_parser() -> arg.ArgumentParser:
 
     # Required flags
     p_required.add_argument('-i', '--infile', required=True, type=existing_file,
-                            help='The input warped 4D DWI data (ext: .nii/.nii.gz/.mgh/.mgz/.mif)')
+                            help='The input warped 4D DWI data (ext: .nii/.nii.gz/.mgh/.mgz/.mif/.mif.gz)')
     p_required.add_argument('-o', '--outprefix', required=True,
                             help='The output prefix for the unwarped file and associated outputs (default extension: .nii). File format specified independently.')
 
@@ -67,6 +67,27 @@ def build_parser() -> arg.ArgumentParser:
                   help='warp a volume (as opposed to unwarping)')
     p_optional.add_argument('-nj', '--nojac', action='store_true',
                   default=False, help='Do not perform Jacobian intensity correction')
+    p_optional.add_argument('--jacobian-mode', dest='jacobian_mode', action='store', choices=['fixed', 'original'], default='fixed',
+                  help=(
+                        'Siemens Jacobian determinant computation mode: "fixed" (default) corrects the '
+                        'upstream gradunwarp x/y derivative swap from meshgrid xy-indexing (see Issue #28 '
+                        'on the gradunwarp GitHub); "original" replicates legacy upstream gradunwarp behavior. '
+                        'This affects only the Jacobian intensity modulation and does not affect the spatial '
+                        'warp field nor the voxelwise B-matrix. The original HCP diffusion processing pipelines '
+                        'call "gradient_unwarp.py" with the "-n" flag (which signals "no Jacobian modulation") '
+                        'and then use "convertwarp" to output the Jacobian based on fullwarp differentiation. '
+                        'You can investigate this yourself at '
+                        'Washington-University/HCPpipelines/global/scripts/GradientDistortionUnwarp.sh, '
+                        'lines 81-88). As such, the "fixed" mode was validated against "convertwarp" and '
+                        'produced near-identical results, with only a ~1e-3 offset, most likely stemming from '
+                        'the fact that dwigradunwarp uses central differentiation (i.e. interpolated at voxel '
+                        'centers) via np.gradient, while "convertwarp" uses something else '
+                        'that seems to shift the evaluation slightly toward the voxel edge. Whether the HCP '
+                        'solution via convertwarp was intentional as a workaround for the axis swap in '
+                        'gradunwarp is unclear to me, but it would make sense I think. "dwigradunwarp" '
+                        'provides this option to facilitate both avenues.'
+                    ))
+
     p_optional.add_argument('--fovmin', type=float, default=globals.siemens_fovmin, 
                   help='the minimum extent of harmonics evaluation grid in meters')
     p_optional.add_argument('--fovmax', type=float, default=globals.siemens_fovmax, 
@@ -90,7 +111,7 @@ def build_parser() -> arg.ArgumentParser:
     p_io.add_argument('--save-fullwarp-rel', action=arg.BooleanOptionalAction, default=False,
                   help='Save the relative full warp as a .nii file. Default: False')
     p_io.add_argument('--save-grad-dev', action=arg.BooleanOptionalAction, default=False,
-                  help='Save the HCP/FSL-compatible 9-volume gradient deviation tensor (_grad-dev.nii). Default: False')
+                  help='Save the HCP/FSL-compatible 9-volume gradient deviation tensor, often referred to as the L tensor (_grad-dev.nii). Default: False')
     p_io.add_argument('--save-qc', action=arg.BooleanOptionalAction, default=False,
                   help='Save voxelwise B-matrix QA maps (b-value %% deviation and b-vector angular deviation in degrees). Default: False')
     
@@ -109,7 +130,7 @@ def argument_parse_gradunwarp(argv=None):
     args = p.parse_args(argv)
 
     # check for bval bvec if vbmat should be exported
-    is_mif = args.infile.lower().endswith('.mif')
+    is_mif = io.is_mif_file(args.infile)
     if args.voxelwise_bmatrix and not is_mif:
         missing = [flag for flag, val in (('--bval', args.bval), ('--bvec', args.bvec)) if val is None]
         if missing:
@@ -133,7 +154,8 @@ class DWIGradientUnwarpRunner(object):
         self.grad_dev = None
         self.bmatrix_result = None
         self.qa_maps = None
-        self._UNWARPER_OPTS = ("warp", "nojac", "fovmin", "fovmax", "numpoints", "order", "n_jobs", "legacy_mode")
+        self.is_mif = io.is_mif_file(args.infile)
+        self._UNWARPER_OPTS = ("warp", "nojac", "fovmin", "fovmax", "numpoints", "order", "n_jobs", "legacy_mode", "jacobian_mode")
 
         level = logging.DEBUG if getattr(self.args, 'verbose', False) else logging.INFO
         log.setLevel(level)
@@ -160,8 +182,8 @@ class DWIGradientUnwarpRunner(object):
         else:
             raise OSError('Gradient coil information supplied incorrectly. Please use one of the -p/-g/-c flags.')
 
-        # get only volume and affine, discard header TODO can be improved to forward the header for meta propagation
-        self.vol, self.m_rcs2ras = utils.get_vol_affine(self.args.infile)
+        # get volume and affine (should now support .nii/.nii.gz/.mgh/.mgz/.mif/.mif.gz) - random thought: is mif.gz even used in practice?
+        self.vol, self.m_rcs2ras = io.get_vol_affine(self.args.infile)
 
         # collect all options
         opts = {k: getattr(self.args, k) for k in self._UNWARPER_OPTS if getattr(self.args, k, None) is not None}

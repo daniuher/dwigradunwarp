@@ -52,6 +52,12 @@ def build_parser() -> arg.ArgumentParser:
                   help='warp a volume (as opposed to unwarping)')
     p.add_argument('-n', '--nojacobian', dest='nojac', action='store_true',
                   default=False, help='Do not perform Jacobian intensity correction')
+    p.add_argument('--jacobian-mode', dest='jacobian_mode', action='store',
+                  choices=['fixed', 'original'], default='fixed',
+                  help='Siemens Jacobian determinant computation mode: "fixed" (default, corrects upstream '
+                       'gradunwarp x/y derivative swap; Washington-University/gradunwarp#28) or "original" '
+                       '(replicates legacy upstream gradunwarp behavior). Affects only the Jacobian '
+                       'intensity modulation and does not affect the spatial warp field or the voxelwise B-matrix.')
     p.add_argument('--fovmin', dest='fovmin',
                   help='the minimum extent of harmonics evaluation grid in meters')
     p.add_argument('--fovmax', dest='fovmax',
@@ -134,6 +140,8 @@ class GradientUnwarpRunner:
             self.unwarper.warp = True
         if hasattr(self.args, 'nojac') and self.args.nojac:
             self.unwarper.nojac = True
+        if hasattr(self.args, 'jacobian_mode') and self.args.jacobian_mode:
+            self.unwarper.jacobian_mode = self.args.jacobian_mode
         if hasattr(self.args, 'order') and self.args.order:
             self.unwarper.order = int(self.args.order)
         self.unwarper.run()

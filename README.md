@@ -58,6 +58,10 @@ You either need the `*.coeff` / `*.grad` file containing the coil-specific spher
 or a set of pre-evaluated coefficients in the .npz format.
 
 
+## OS compatibility
+
+
+
 ## Acknowledgement of dependencies
 - [gradunwarp](https://github.com/Washington-University/gradunwarp) - forms the foundation for the gradient nonlinearity correction
 - [mrtrix3-pyio](https://github.com/dchristiaens/mrtrix3-pyio) - allows for .mif compatibility
@@ -74,6 +78,10 @@ Most of the time, I find myself going to AI same way I would go to Stack Overflo
 * Karl Helmer - Project Incharge
 * Krish Subramaniam
 * Nibabel team
+
+
+
+
 
 
 ## References

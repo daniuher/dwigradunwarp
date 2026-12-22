@@ -6,12 +6,12 @@
 
 | Format | Extensions | Notes |
 | :--- | :--- | :--- |
-| **NIfTI** | `.nii`, `.nii.gz` | Requires external FSL `.bval` and `.bvec` files when estimating the voxelwise B-matrix. |
-| **FreeSurfer MGH** | `.mgh`, `.mgz` | Requires external FSL `.bval` and `.bvec` files when estimating the voxelwise B-matrix. |
-| **MRtrix** | `.mif` (and `.mif.gz`) | Diffusion gradient table (`dw_scheme`) is automatically read from the header and rotated from scanner RAS into FSL image-axis coordinates. |
+| **NIFTI** | `.nii`, `.nii.gz` | Requires external FSL `.bval` and `.bvec` files when estimating the voxelwise B-matrix. |
+| **Freesurfer MGH** | `.mgh`, `.mgz` | Requires external FSL `.bval` and `.bvec` files when estimating the voxelwise B-matrix. |
+| **MRtrix** | `.mif` (and `.mif.gz`) | Diffusion gradient table (`dw_scheme`) is automatically read from the header and rotated from scanner RAS into FSL image-axis coordinates. WARNING: If you used `-json_import` on your input `dwi.mif` file and set for `dwigradunwarp ... -f mif`, then the output GNL-corrected volume will not contain the `.json` fields. I think this should be possible to implement but may be a bit more time-consuming. For now, when using `.mif`, please be aware that the metadata is not propagated through the pipeline and therefore you may want to keep a sidecar `.json` available along. |
 
 :::{note}
-The output file format for the spatially unwarped volume is controlled via `-f` / `--outformat` (default: `nii`). Voxelwise B-matrix, gradient deviation tensor, and QA outputs are written as NIfTI (`.nii`) files.
+The output file format for the spatially unwarped volume can be set via `-f` / `--outformat` (default: `nii`). Voxelwise B-matrix, gradient deviation tensor, and QA outputs are written as NIFTI (`.nii`) files.
 :::
 
 ## Gradient Coil Coefficients

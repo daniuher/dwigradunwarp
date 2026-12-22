@@ -7,13 +7,19 @@
 
 from __future__ import absolute_import
 from collections import namedtuple
+from pathlib import Path
 import numpy as np
 import logging
 import re
+from . import globals
 from .globals import siemens_cas, ge_cas
+from .utils import CoordsVector as CV
 
 
 log = logging.getLogger('dwigradunwarp')
+
+_REQUIRED_PREEVAL_KEYS = ("dv_x", "dv_y", "dv_z", "g_xyz2rcs", "grid_spacing")
+_PREEVAL_FORMAT_VERSION = 1
 
 
 Coeffs = namedtuple('Coeffs', 'alpha_x, alpha_y, alpha_z, \
@@ -26,21 +32,151 @@ except NameError:
         return it.next()
 next = advance_iterator
 
-def load_preevaluated_spharms(SPH_HARM_PATH):
-    '''
-    Load the pre-evaluated .npz spherical harmonics
-    '''
-    return np.load(SPH_HARM_PATH)
+def save_preevaluated_spharms(
+    outpath,
+    dv,
+    g_xyz2rcs,
+    grid_spacing,
+    *,
+    vendor=None,
+    fovmin=None,
+    fovmax=None,
+    numpoints=None,
+    R0_m=None,
+    compressed=True,
+):
+    """Save a pre-evaluated spherical harmonics grid to a ``.npz`` archive.
+
+    Parameters
+    ----------
+    outpath : str or os.PathLike
+        Destination path. ``.npz`` is appended automatically if not present.
+    dv : CoordsVector
+        Evaluated 3D displacement fields ``(dv.x, dv.y, dv.z)`` in mm.
+    g_xyz2rcs : np.ndarray
+        4x4 affine mapping physical LAI coordinates (mm) to grid indices.
+    grid_spacing : CoordsVector
+        Grid spacings ``(dx, dy, dz)`` in mm.
+    vendor : str, optional
+        Scanner vendor stored as provenance metadata (e.g. ``'siemens'``).
+    fovmin, fovmax : float, optional
+        Grid extents in meters stored as provenance metadata.
+    numpoints : int, optional
+        Grid points per axis stored as provenance metadata.
+    R0_m : float, optional
+        Coil reference radius in meters stored as provenance metadata.
+    compressed : bool, optional
+        If True (default), write a lossless compressed archive via
+        ``np.savez_compressed``; otherwise use ``np.savez``.
+
+    Returns
+    -------
+    str
+        Resolved path of the saved ``.npz`` archive.
+    """
+    outpath = Path(outpath)
+    if outpath.suffix != ".npz":
+        outpath = outpath.with_name(outpath.name + ".npz")
+    outpath.parent.mkdir(parents=True, exist_ok=True)
+
+    payload = {
+        "dv_x": np.asarray(dv.x),
+        "dv_y": np.asarray(dv.y),
+        "dv_z": np.asarray(dv.z),
+        "g_xyz2rcs": np.asarray(g_xyz2rcs),
+        "grid_spacing": np.array(
+            [grid_spacing.x, grid_spacing.y, grid_spacing.z], dtype=np.float64
+        ),
+        "format_version": np.int32(_PREEVAL_FORMAT_VERSION),
+        "dwigradunwarp_version": np.asarray(globals.VERSION),
+    }
+    if vendor is not None:
+        payload["vendor"] = np.asarray(str(vendor))
+    if fovmin is not None:
+        payload["fovmin"] = np.float64(fovmin)
+    if fovmax is not None:
+        payload["fovmax"] = np.float64(fovmax)
+    if numpoints is not None:
+        payload["numpoints"] = np.int32(numpoints)
+    if R0_m is not None:
+        payload["R0_m"] = np.float64(R0_m)
+
+    saver = np.savez_compressed if compressed else np.savez
+    saver(outpath, **payload)
+    log.info("Saved pre-evaluated spherical harmonics to %s", outpath)
+    return str(outpath)
+
+
+def load_preevaluated_spharms(SPH_HARM_PATH, *, expected_vendor=None):
+    """Load pre-evaluated spherical harmonics from a ``.npz`` archive.
+
+    Parameters
+    ----------
+    SPH_HARM_PATH : str or os.PathLike
+        Path to a ``.npz`` archive written by :func:`save_preevaluated_spharms`.
+    expected_vendor : str, optional
+        If given and the archive contains ``vendor`` metadata, log a warning
+        when the stored vendor does not match ``expected_vendor``.
+
+    Returns
+    -------
+    tuple[CoordsVector, np.ndarray, CoordsVector]
+        ``(dv, g_xyz2rcs, grid_spacing)`` matching :func:`eval_spharm_grid`.
+    """
+    log.info("Loading pre-evaluated spherical harmonics from %s", SPH_HARM_PATH)
+    with np.load(SPH_HARM_PATH, allow_pickle=False) as data:
+        missing = [k for k in _REQUIRED_PREEVAL_KEYS if k not in data.files]
+        if missing:
+            raise ValueError(
+                f"Invalid pre-evaluated spherical harmonics archive {SPH_HARM_PATH!r}: "
+                f"missing required keys {missing}."
+            )
+
+        if "vendor" in data.files and expected_vendor is not None:
+            stored_vendor = str(data["vendor"].item())
+            if stored_vendor != expected_vendor:
+                log.warning(
+                    "Pre-evaluated spherical harmonics archive %s was generated for "
+                    "vendor %r, but vendor %r was requested.",
+                    SPH_HARM_PATH,
+                    stored_vendor,
+                    expected_vendor,
+                )
+
+        dv = CV(
+            x=np.array(data["dv_x"]),
+            y=np.array(data["dv_y"]),
+            z=np.array(data["dv_z"]),
+        )
+        g_xyz2rcs = np.array(data["g_xyz2rcs"])
+        spacing = np.asarray(data["grid_spacing"], dtype=np.float64).ravel()
+        if spacing.size != 3:
+            raise ValueError(
+                f"Expected 3 elements in 'grid_spacing', got shape {data['grid_spacing'].shape}."
+            )
+        grid_spacing = CV(float(spacing[0]), float(spacing[1]), float(spacing[2]))
+
+    return dv, g_xyz2rcs, grid_spacing
+
 
 def get_coefficients(vendor, cfile):
     ''' depending on the vendor and the coefficient file,
     return the spherical harmonics coefficients as a named tuple.
     '''
-    log.info('Parsing ' + cfile + ' for harmonics coeffs')
-    if vendor == 'siemens' and cfile.endswith('.coef'):
-        return get_siemens_coef(cfile)
-    if vendor == 'siemens' and cfile.endswith('.grad'):
-        return get_siemens_grad(cfile)
+    log.info('Parsing ' + str(cfile) + ' for harmonics coeffs')
+    cfile_str = str(cfile)
+    if vendor == 'siemens' and cfile_str.endswith('.coef'):
+        return get_siemens_coef(cfile_str)
+    if vendor == 'siemens' and cfile_str.endswith('.grad'):
+        return get_siemens_grad(cfile_str)
+    if vendor == 'ge':
+        raise NotImplementedError(
+            "Coefficient parsing for vendor 'ge' is not currently implemented."
+        )
+    raise ValueError(
+        f"Unsupported coefficient file {cfile!r} for vendor {vendor!r}. "
+        "Expected a '.grad' or '.coef' file for vendor 'siemens'."
+    )
 
 
 def coef_file_parse(cfile, txt_var_map):

@@ -2,7 +2,7 @@
 
 ```{eval-rst}
 .. automodule:: dwigradunwarp.unwarp_resample
-   :members: Unwarper
+   :members: Unwarper, eval_spharm_grid
    :undoc-members:
    :show-inheritance:
 ```

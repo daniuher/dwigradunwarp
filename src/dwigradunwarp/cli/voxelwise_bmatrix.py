@@ -5,10 +5,9 @@ from __future__ import annotations
 import argparse as arg
 import logging
 
-import nibabel as nib
 import numpy as np
 
-from dwigradunwarp import bmatrix, coeffs, globals, io, qa, utils
+from dwigradunwarp import bmatrix, coeffs, globals, io, qa
 from dwigradunwarp.unwarp_resample import Unwarper
 from dwigradunwarp.utils import existing_file
 
@@ -144,7 +143,7 @@ def argument_parse_vbmat(argv=None):
     if has_infile and not any((args.gradfile, args.coeffile, args.preeval)):
         p.error("When using -i/--infile, one of -g/--gradfile, -c/--coeffile, or -p/--preeval is required.")
 
-    is_mif = bool(args.infile and args.infile.lower().endswith((".mif", ".mif.gz")))
+    is_mif = bool(args.infile and io.is_mif_file(args.infile))
     if not is_mif:
         missing = [flag for flag, val in (("--bval", args.bval), ("--bvec", args.bvec)) if val is None]
         if missing:
@@ -171,10 +170,8 @@ class VoxelwiseBMatrixRunner:
 
     def _obtain_grad_dev(self) -> np.ndarray:
         if self.args.fullwarp is not None:
-            fw_img = nib.load(self.args.fullwarp)
-            self.fullwarp = np.asanyarray(fw_img.dataobj)
-            self.affine = fw_img.affine
-            pixdims = fw_img.header.get_zooms()[:3]
+            self.fullwarp, self.affine = io.get_vol_affine(self.args.fullwarp)
+            pixdims = io.get_pixdims(io.load_image_header(self.args.fullwarp), affine=self.affine)
             return bmatrix.calc_grad_dev(
                 self.fullwarp,
                 pixdims=pixdims,
@@ -183,19 +180,17 @@ class VoxelwiseBMatrixRunner:
             )
 
         if self.args.grad_dev is not None:
-            gd_img = nib.load(self.args.grad_dev)
-            self.affine = gd_img.affine
-            return bmatrix.grad_dev_from_hcp_4d(np.asanyarray(gd_img.dataobj), is_percent=False)
+            gd_data, self.affine = io.get_vol_affine(self.args.grad_dev)
+            return bmatrix.grad_dev_from_hcp_4d(gd_data, is_percent=False)
 
         if self.args.dev_x is not None:
-            dx_img = nib.load(self.args.dev_x)
-            dy_img = nib.load(self.args.dev_y)
-            dz_img = nib.load(self.args.dev_z)
-            self.affine = dx_img.affine
+            dx_data, self.affine = io.get_vol_affine(self.args.dev_x)
+            dy_data, _ = io.get_vol_affine(self.args.dev_y)
+            dz_data, _ = io.get_vol_affine(self.args.dev_z)
             return bmatrix.grad_dev_from_xyz(
-                np.asanyarray(dx_img.dataobj),
-                np.asanyarray(dy_img.dataobj),
-                np.asanyarray(dz_img.dataobj),
+                dx_data,
+                dy_data,
+                dz_data,
                 is_percent=True,
             )
 
@@ -207,7 +202,7 @@ class VoxelwiseBMatrixRunner:
         else:
             coil_coeffs = self.args.preeval
 
-        vol, self.affine = utils.get_vol_affine(self.args.infile)
+        vol, self.affine = io.get_vol_affine(self.args.infile)
         unwarper = Unwarper(
             vol,
             self.affine,

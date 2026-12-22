@@ -1,4 +1,5 @@
-from .unwarp_resample import Unwarper
+from .unwarp_resample import Unwarper, eval_spharm_grid
+from .coeffs import load_preevaluated_spharms, save_preevaluated_spharms
 from .bmatrix import (
     VoxelwiseBMatrixResult,
     calc_grad_dev,

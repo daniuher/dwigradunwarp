@@ -40,3 +40,6 @@ You likely don't need this, but you would need this to build these readthedocs p
 pip install -e ".[docs]"
 sphinx-build -b html docs docs/_build/html
 ```
+
+## Development disclaimer
+Everything was coded, tested, and developed on Debian GNU/Linux 13 x86_64. Since this is a Python package, it should be pretty OS-agnostic, but if you encounter anything related to OS-level implementation, then please open an issue on GitHub.

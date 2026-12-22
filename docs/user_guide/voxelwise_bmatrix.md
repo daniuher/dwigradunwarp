@@ -42,7 +42,18 @@ Control output representation via `-bf` / `--bmat_format`:
 | :--- | :--- | :--- |
 | `bvec_bval` *(default)* | `*_voxelwise-bval.nii`, `*_voxelwise-bvec.nii` | `(nx, ny, nz, nv)` and `(nx, ny, nz, nv, 3)` |
 | `bmat` | `*_voxelwise-bmat.nii` | `(nx, ny, nz, nv, 3, 3)` |
-| `both` | All three files above | — |
+| `both` | All three files above | — |   
+
+Good to know: the file size scales linearly. For example, for a standard high-resoltuion DWI dataset (1GB .nii float32 file), `*_voxelwise-bvec.nii` would be 3GB and the `*_voxelwise-bmat.nii` would be 9GB. 
+
+To obtain the **B-matrix** from the separate voxelwise bvecs and bvals, you can simply calculate the outer product of the gradient vectors scaled by the *b-value* as:
+$$
+\begin{aligned}
+\mathbf{B}_{\text{eff}} &= b \mathbf{g} \mathbf{g}^T
+\end{aligned}
+$$
+
+with $\mathbf{g}$ being the voxelwise gradient vector and $b$ the b-value.
 
 Passing `--save-grad-dev` additionally saves `*_grad-dev.nii` with shape `(nx, ny, nz, 9)` in HCP/FSL channel order (`[dfw_x/dx, dfw_x/dy, dfw_x/dz, dfw_y/dx, ...]`).
 

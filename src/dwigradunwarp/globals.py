@@ -13,7 +13,7 @@ except PackageNotFoundError:
     VERSION = "0.0.0+unknown"
 
 
-AVAILABLE_OUTPUT_FORMATS = ["nii" , "nii.gz" , "mgh" , "mgz" , "mif"]
+AVAILABLE_OUTPUT_FORMATS = ["nii", "nii.gz", "mgh", "mgz", "mif", "mif.gz"]
 
 
 # SIEMENS stuff
