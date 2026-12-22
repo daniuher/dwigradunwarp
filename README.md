@@ -1,5 +1,6 @@
 # dwigradunwarp
-![ Status ](https://img.shields.io/badge/Status-Alpha%20v0.1.0-orange)
+![ Status ](https://img.shields.io/badge/Status-beta-orange)
+![ Version ](https://img.shields.io/badge/Status-v0.1.0-orange)
 ![ Code execution ](https://img.shields.io/badge/Code%20executability-Runs-green)
 ![ Validation ](https://img.shields.io/badge/Validation-Ongoing-orange)
 [![Documentation](https://img.shields.io/badge/Documentation-readthedocs-blue)](https://dwigradunwarp.readthedocs.io/)
@@ -7,7 +8,7 @@
 `dwigradunwarp` is a Python toolbox for correcting the gradient nonlinearity effects in diffusion-weighted MRI (DWI) data. Currently, it can
 process Siemens data. Development input for other vendors is welcome! 
 
-> [!WARNING]  
+> [!IMPORTANT]  
 > This toolbox is based on the `gradunwarp` package - [Human Connectome Project version of the gradunwarp package](https://github.com/Washington-University/gradunwarp). 
 > Upstream commit history prior (and incl.) to `da4ceba7c16c8db2b53846bd455b53b24f840447` was removed when splitting this into a standalone repository. 
 > See `Copying.md` for full upstream license and copyright notices.
@@ -68,7 +69,7 @@ You can then either run `dwigradunwarp` directly, or only evaluate the spherical
 
 
 ## OS compatibility
-All coding, testing, and developments were done on Debian GNU/Linux 13 x86_64.
+All coding, testing, and developments were done on Debian GNU/Linux 13 x86_64. Given it is a Python, the tool should be fairly OS-agnostic, but please open an issue if you experience challenges on other operating systems.
 
 
 ## Acknowledgement of dependencies
@@ -90,4 +91,8 @@ Most of the time, I find myself going to AI same way I would go to Stack Overflo
 
 
 ## References
-TODO
+1. Bammer R, Markl M, Barnett A, Acar B, Alley MT, Pelc NJ, Glover GH, Moseley ME. Analysis and generalized correction of the effect of spatial gradient field distortions in diffusion-weighted imaging. Magn Reson Med. 2003 Sep;50(3):560-9. doi: 10.1002/mrm.10545. PMID: 12939764.  
+
+2. Elam JS, Glasser MF, Harms MP, Sotiropoulos SN, Andersson JLR, Burgess GC, Curtiss SW, Oostenveld R, Larson-Prior LJ, Schoffelen JM, Hodge MR, Cler EA, Marcus DM, Barch DM, Yacoub E, Smith SM, Ugurbil K, Van Essen DC. The Human Connectome Project: A retrospective. Neuroimage. 2021 Dec 1;244:118543. doi: 10.1016/j.neuroimage.2021.118543. Epub 2021 Sep 8. PMID: 34508893; PMCID: PMC9387634.
+
+3. Glasser, M., Smith, S., Marcus, D. et al. The Human Connectome Project's neuroimaging approach. Nat Neurosci 19, 1175–1187 (2016). https://doi.org/10.1038/nn.4361
