@@ -19,7 +19,7 @@
 :img-bottom: ims/spatial_unwarp.gif
 :img-alt: Visualization of the spatial unwarp step on a mean b=0 image.
 
-Automatic spatial unwarping of 3D and 4D DWI volumes with optional Jacobian intensity modulation, configurable spline interpolation order (0–5), and multithreading.
+Automatic spatial unwarping of 3D and 4D DWI volumes with optional Jacobian intensity modulation and configurable spline interpolation order (0–5) (all stemming from the original `gradunwarp`). 
 :::
 
 :::{grid-item-card} Voxelwise B-matrix Estimation
@@ -35,14 +35,14 @@ Calculates the voxelwise corrected b-values and b-vectors following Bammer et al
 :link: user_guide/spatial_unwarping
 :link-type: doc
 
-Support for reusing pre-evaluated spherical harmonic `.npz` fields so imaging centers can evaluate coil coefficients once and process subjects rapidly. Also allows centers to distribute the pre-evaluated harmonics instead of the coil coefficient files.
+Support for reusing pre-evaluated spherical harmonic `.npz` fields so imaging centers can evaluate coil coefficients once and re-use the coefficients. This removes the requirement for distributing the proprietary coefficient files and it can exorbitantly speed up the subsequent processing (from hours to single minutes) when using higher-order interpolation and dense evaluation grid.
 :::
 
-:::{grid-item-card} Quality Assessment & additional support for `.mif`
+:::{grid-item-card} Quality Assessment & additional support for `.mif` and multithreading
 :link: user_guide/quality_assessment
 :link-type: doc
 
-Optional QA maps for b-value percentage deviation and b-vector angular deviation, compatible with `.nii`, `.nii.gz`, `.mgh`, `.mgz`, and MRtrix `.mif` inputs.
+Optional QA maps for b-value percentage deviation and b-vector angular deviation, compatible with `.nii`, `.nii.gz`, `.mgh`, `.mgz`, and MRtrix `.mif` inputs, and usage of multiple CPUs for computation.
 :::
 ::::
 
