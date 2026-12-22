@@ -84,7 +84,6 @@ Most of the time, I find myself going to AI same way I would go to Stack Overflo
 
 
 ## Original gradunwarp credit
-### HCP
 * Jon Polimeni - gradunwarp follows his original MATLAB code
 * Karl Helmer - Project Incharge
 * Krish Subramaniam
