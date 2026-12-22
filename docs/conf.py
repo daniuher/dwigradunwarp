@@ -90,3 +90,19 @@ html_theme_options = {
     "source_branch": "main",
     "source_directory": "docs/",
 }
+
+# -- Google Search Console verification --------------------------------------
+
+GOOGLE_SITE_VERIFICATION = "MuEzHx0icT6CZwxXxOTR8xcMbvdqukvcryNAn6zpyIw"
+
+def add_google_verification_meta(app, pagename, templatename, context, doctree):
+    if pagename == app.config.master_doc and GOOGLE_SITE_VERIFICATION:
+        tag = (
+            '<meta name="google-site-verification" '
+            f'content="{GOOGLE_SITE_VERIFICATION}" />'
+        )
+        existing = context.get("metatags", "")
+        context["metatags"] = f"{existing}\n{tag}" if existing else tag
+
+def setup(app):
+    app.connect("html-page-context", add_google_verification_meta)
