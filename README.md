@@ -47,8 +47,9 @@ I recommened using `conda` or other virtual Python environment solution.
 ## Usage
 Generally, the most common usage follows the full utility command
 ```bash
-dwigradunwarp -i </path/to/dwi.nii> -c </path/to/grad.coeff> -o </path/to/output_prefix> --bval </path/to/dwi.bval> --bval </path/to/dwi.bvec>
+dwigradunwarp -i </path/to/dwi.nii> -c </path/to/grad.coeff> -o </path/to/output_prefix> --bval </path/to/dwi.bval> --bval </path/to/dwi.bvec> -t 8
 ```  
+with `-t` specifying the number of CPUs (use -1 for all available CPUs).  
 
 
 In case you want to do only spatial unwarping and skip the voxelwise B-matrix estimation, then you can run:
