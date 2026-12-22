@@ -96,4 +96,6 @@ Most of the time, I find myself going to AI same way I would go to Stack Overflo
 
 2. Elam JS, Glasser MF, Harms MP, Sotiropoulos SN, Andersson JLR, Burgess GC, Curtiss SW, Oostenveld R, Larson-Prior LJ, Schoffelen JM, Hodge MR, Cler EA, Marcus DM, Barch DM, Yacoub E, Smith SM, Ugurbil K, Van Essen DC. The Human Connectome Project: A retrospective. Neuroimage. 2021 Dec 1;244:118543. doi: 10.1016/j.neuroimage.2021.118543. Epub 2021 Sep 8. PMID: 34508893; PMCID: PMC9387634.
 
-3. Glasser, M., Smith, S., Marcus, D. et al. The Human Connectome Project's neuroimaging approach. Nat Neurosci 19, 1175–1187 (2016). https://doi.org/10.1038/nn.4361
+3. Glasser, M., Smith, S., Marcus, D. et al. The Human Connectome Project's neuroimaging approach. Nat Neurosci 19, 1175–1187 (2016). https://doi.org/10.1038/nn.4361  
+
+4. J-Donald Tournier, Robert Smith, David Raffelt, Rami Tabbara, Thijs Dhollander, Maximilian Pietsch, Daan Christiaens, Ben Jeurissen, Chun-Hung Yeh, Alan Connelly. MRtrix3: A fast, flexible and open software framework for medical image processing and visualisation. NeuroImage, Volume 202, 2019, 116137, ISSN 1053-8119, https://doi.org/10.1016/j.neuroimage.2019.116137.
