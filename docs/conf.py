@@ -7,8 +7,8 @@ from importlib.metadata import PackageNotFoundError, version as get_version
 # -- Project information -----------------------------------------------------
 
 project = "dwigradunwarp"
-author = "Daniel Uher, Human Connectome Project"
-copyright = "2026, Daniel Uher & Human Connectome Project"
+author = "Daniel Uher (based on the Human Connectome Project)"
+copyright = "2026, Daniel Uher (based on the Human Connectome Project)"
 
 try:
     release = get_version("dwigradunwarp")
